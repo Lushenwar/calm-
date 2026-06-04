@@ -12,6 +12,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS series (
   id             TEXT PRIMARY KEY,         -- AniList numeric ID as string
   anilist_id     INTEGER UNIQUE NOT NULL,
+  mangadex_id    TEXT UNIQUE,              -- MangaDex UUID for chapter sync
   title          TEXT NOT NULL,
   cover_image    TEXT,
   synopsis       TEXT,
@@ -43,9 +44,27 @@ CREATE TABLE IF NOT EXISTS library (
   UNIQUE (user_id, series_id)
 );
 
+-- ── Chapters ─────────────────────────────────────────────────
+-- Synced from MangaDex API, cached for performance.
+-- Each unique chapter number per series is stored once.
+CREATE TABLE IF NOT EXISTS chapters (
+  id                TEXT PRIMARY KEY,         -- MangaDex chapter UUID
+  series_id         TEXT NOT NULL REFERENCES series(id) ON DELETE CASCADE,
+  chapter_number    NUMERIC NOT NULL,
+  title             TEXT,
+  scanlation_group  TEXT NOT NULL,
+  upvotes           INTEGER DEFAULT 0,
+  release_date      TIMESTAMPTZ NOT NULL,
+  url               TEXT,
+  created_at        TIMESTAMPTZ DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (series_id, chapter_number)
+);
+
 -- ── Row Level Security ────────────────────────────────────────
-ALTER TABLE series  ENABLE ROW LEVEL SECURITY;
-ALTER TABLE library ENABLE ROW LEVEL SECURITY;
+ALTER TABLE series   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE library  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chapters ENABLE ROW LEVEL SECURITY;
 
 -- Series: anyone can read; authenticated users can upsert (for sync)
 CREATE POLICY "series_select_all"
@@ -70,6 +89,16 @@ CREATE POLICY "library_update_own"
 CREATE POLICY "library_delete_own"
   ON library FOR DELETE USING (auth.uid() = user_id);
 
+-- Chapters: anyone can read; system can upsert (for sync)
+CREATE POLICY "chapters_select_all"
+  ON chapters FOR SELECT USING (true);
+
+CREATE POLICY "chapters_insert_auth"
+  ON chapters FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+
+CREATE POLICY "chapters_update_auth"
+  ON chapters FOR UPDATE USING (auth.uid() IS NOT NULL);
+
 -- ── updated_at trigger ────────────────────────────────────────
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
@@ -85,4 +114,8 @@ CREATE TRIGGER series_updated_at
 
 CREATE TRIGGER library_updated_at
   BEFORE UPDATE ON library
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER chapters_updated_at
+  BEFORE UPDATE ON chapters
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
