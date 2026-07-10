@@ -15,6 +15,10 @@ export interface MUSeriesRecord {
   year: string | null;
   description: string | null;
   associated: Array<{ title: string }>;
+  // Highest released chapter MangaUpdates knows about. Best signal for the
+  // "current" chapter count of an ongoing manhwa (AniList is often null and
+  // MangaDex only hosts a handful of English chapters).
+  latest_chapter?: number;
 }
 
 async function muFetch<T>(

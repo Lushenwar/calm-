@@ -66,7 +66,7 @@ export default function AskPage() {
     if (!text.trim() || isLoading) return;
 
     const userMsg: ChatMessage = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       role: "user",
       content: text.trim(),
       timestamp: new Date(),
@@ -82,7 +82,7 @@ export default function AskPage() {
       new Promise((r) => setTimeout(r, 800)),
     ]);
     const aiMsg: ChatMessage = {
-      id: (Date.now() + 1).toString(),
+      id: crypto.randomUUID(),
       role: "assistant",
       content: buildAIResponse(text, suggestions),
       suggestions,

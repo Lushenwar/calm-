@@ -25,7 +25,14 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  // Best-effort: if Supabase is unreachable (paused project, no network) this
+  // would throw "fetch failed" on every request and break navigation. Swallow
+  // it so the app keeps working without an active session.
+  try {
+    await supabase.auth.getUser();
+  } catch {
+    // Supabase unavailable — continue unauthenticated.
+  }
 
   return supabaseResponse;
 }

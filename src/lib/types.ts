@@ -17,6 +17,7 @@ export interface MangaRatings {
 export interface Manga {
   id: string;
   title: string;
+  altTitles?: string[];
   coverImage: string;
   synopsis: string;
   genres: string[];
