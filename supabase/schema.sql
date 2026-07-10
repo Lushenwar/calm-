@@ -61,10 +61,36 @@ CREATE TABLE IF NOT EXISTS chapters (
   UNIQUE (series_id, chapter_number)
 );
 
+-- ── Chapter Likes ────────────────────────────────────────────
+-- One row per (user, series, chapter number). Chapters themselves aren't
+-- persisted, so likes key on the number directly. Counts are tallied in app.
+CREATE TABLE IF NOT EXISTS chapter_likes (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  series_id      TEXT NOT NULL,
+  chapter_number NUMERIC NOT NULL,
+  created_at     TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (user_id, series_id, chapter_number)
+);
+
+CREATE INDEX IF NOT EXISTS chapter_likes_series_idx
+  ON chapter_likes (series_id);
+
 -- ── Row Level Security ────────────────────────────────────────
-ALTER TABLE series   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE library  ENABLE ROW LEVEL SECURITY;
-ALTER TABLE chapters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE series        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE library       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chapters      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chapter_likes ENABLE ROW LEVEL SECURITY;
+
+-- Chapter likes: anyone can read counts; users own their own likes
+CREATE POLICY "chapter_likes_select_all"
+  ON chapter_likes FOR SELECT USING (true);
+
+CREATE POLICY "chapter_likes_insert_own"
+  ON chapter_likes FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "chapter_likes_delete_own"
+  ON chapter_likes FOR DELETE USING (auth.uid() = user_id);
 
 -- Series: anyone can read; authenticated users can upsert (for sync)
 CREATE POLICY "series_select_all"
