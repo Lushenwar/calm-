@@ -72,12 +72,50 @@ export async function fetchChapters(mangaId: string): Promise<MangaDexChapter[]>
         "order[chapter]": "desc",
         "order[publishAt]": "desc",
         "includes[]": "scanlation_group",
-        translatedLanguage: "en",
+        "translatedLanguage[]": "en",
       }
     );
     return data.data;
   } catch {
     return [];
+  }
+}
+
+/**
+ * Fetch the ordered page image URLs for a single chapter via MangaDex's
+ * at-home API — the documented, allowed way to serve chapter pages.
+ * Returns [] for gap chapters (fake ids) or when the chapter isn't reachable.
+ */
+export async function getChapterPages(chapterId: string): Promise<string[]> {
+  // Gap chapters carry a synthetic id and have no pages to serve.
+  if (!chapterId || chapterId.startsWith("gap-")) return [];
+  try {
+    const data = await mdFetch<{
+      baseUrl: string;
+      chapter: { hash: string; data: string[] };
+    }>(`/at-home/server/${chapterId}`);
+    const { baseUrl, chapter } = data;
+    return chapter.data.map((f) => `${baseUrl}/data/${chapter.hash}/${f}`);
+  } catch {
+    return [];
+  }
+}
+
+/** Chapter number + title for a single chapter, for the reader header. */
+export async function fetchChapterMeta(
+  chapterId: string
+): Promise<{ chapter: string | null; title: string | null } | null> {
+  if (!chapterId || chapterId.startsWith("gap-")) return null;
+  try {
+    const data = await mdFetch<{ data: MangaDexChapter }>(
+      `/chapter/${chapterId}`
+    );
+    return {
+      chapter: data.data.attributes.chapter,
+      title: data.data.attributes.title,
+    };
+  } catch {
+    return null;
   }
 }
 
