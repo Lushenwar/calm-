@@ -31,9 +31,19 @@ export function mapAniList(m: AniListManga): Manga {
       ? parseFloat((m.averageScore / 10).toFixed(1))
       : 0;
 
+  const title = m.title.english ?? m.title.romaji ?? m.title.native;
+  const altTitles = [
+    ...new Set(
+      [m.title.romaji, m.title.native, m.title.english].filter(
+        (t): t is string => !!t && t !== title
+      )
+    ),
+  ];
+
   return {
     id: m.id.toString(),
-    title: m.title.english ?? m.title.romaji ?? m.title.native,
+    title,
+    altTitles,
     coverImage: m.coverImage.extraLarge ?? m.coverImage.large,
     synopsis:
       m.description

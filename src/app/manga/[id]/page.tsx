@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, BookOpen, Calendar, User, Palette, ExternalLink } from "lucide-react";
+import { Star, BookOpen, Calendar, User, ExternalLink } from "lucide-react";
 import { fetchByID, fetchTopRated } from "@/lib/api/anilist";
 import { searchByTitle } from "@/lib/api/mangaupdates";
 import { mapAniList } from "@/lib/api/mapper";
 import { StatusBadge } from "@/components/manga/status-badge";
 import { MangaCard } from "@/components/manga/manga-card";
 import { AddToLibraryButton } from "@/components/manga/add-to-library-button";
+import { TabsSection } from "@/components/manga/tabs-section";
+import { loadChapterDirectory, getChapterLikes } from "@/lib/actions/chapters";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -36,8 +38,19 @@ export default async function MangaDetailPage({ params }: PageProps) {
     manga.ratings.mangaupdates = parseFloat(
       (muRecord.bayesian_rating).toFixed(1)
     );
-    // Recalculate blended score with MU rating
   }
+
+  // Build the full English chapter directory (1..latest). MangaUpdates'
+  // latest_chapter is the most reliable count for ongoing manhwa, so prefer it
+  // over AniList's (often-null) chapter total.
+  const latestHint = Math.max(manga.chapters, muRecord?.latest_chapter ?? 0);
+  const { chapters } = await loadChapterDirectory(
+    manga.id,
+    manga.title,
+    latestHint
+  );
+
+  const likes = await getChapterLikes(manga.id);
 
   const related = topRaw
     .map(mapAniList)
@@ -167,90 +180,8 @@ export default async function MangaDetailPage({ params }: PageProps) {
               )}
             </div>
 
-            {/* Synopsis */}
-            {manga.synopsis && (
-              <div>
-                <h2 className="font-display text-2xl text-[#f2eef8] tracking-wide mb-3">
-                  Synopsis
-                </h2>
-                <p className="text-[#9490a8] font-ui text-sm leading-relaxed">
-                  {manga.synopsis}
-                </p>
-              </div>
-            )}
-
-            {/* Tags */}
-            {(manga.genres.length > 0 || manga.themes.length > 0) && (
-              <div>
-                <h2 className="font-display text-2xl text-[#f2eef8] tracking-wide mb-3">
-                  Tags
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {manga.genres.map((g) => (
-                    <span
-                      key={g}
-                      className="px-3 py-1.5 bg-[#bb86fc]/10 border border-[#bb86fc]/20 rounded-full text-xs font-heading font-semibold text-[#bb86fc]"
-                    >
-                      {g}
-                    </span>
-                  ))}
-                  {manga.themes.map((t) => (
-                    <span
-                      key={t}
-                      className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-xs font-heading font-medium text-[#9490a8]"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Staff */}
-            <div>
-              <h2 className="font-display text-2xl text-[#f2eef8] tracking-wide mb-3">
-                Staff
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[#13131a] border border-white/5">
-                  <p className="text-[10px] font-heading font-semibold text-[#5a5670] uppercase tracking-wider mb-1">
-                    Author
-                  </p>
-                  <p className="font-heading font-semibold text-[#f2eef8] text-sm flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[#bb86fc]" />
-                    {manga.author}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#13131a] border border-white/5">
-                  <p className="text-[10px] font-heading font-semibold text-[#5a5670] uppercase tracking-wider mb-1">
-                    Artist
-                  </p>
-                  <p className="font-heading font-semibold text-[#f2eef8] text-sm flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-[#bb86fc]" />
-                    {manga.artist}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* MangaUpdates alt titles */}
-            {muRecord?.associated && muRecord.associated.length > 1 && (
-              <div>
-                <h2 className="font-display text-2xl text-[#f2eef8] tracking-wide mb-3">
-                  Alternative Titles
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {muRecord.associated.slice(0, 8).map((a) => (
-                    <span
-                      key={a.title}
-                      className="px-3 py-1.5 bg-[#13131a] border border-white/5 rounded-lg text-xs font-ui text-[#9490a8]"
-                    >
-                      {a.title}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Tabs Section */}
+            <TabsSection manga={manga} muRecord={muRecord ?? undefined} chapters={chapters} likes={likes} />
           </div>
 
           {/* Right: Ratings */}
