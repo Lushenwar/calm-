@@ -1,9 +1,11 @@
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { MangaGrid } from "@/components/home/manga-grid";
+import { PopularTabs } from "@/components/home/popular-tabs";
 import {
   fetchTrending,
   fetchTopRated,
   fetchRecentlyUpdated,
+  fetchRanked,
 } from "@/lib/api/anilist";
 import { mapAniList } from "@/lib/api/mapper";
 import { mockManga } from "@/lib/mock-data";
@@ -16,15 +18,17 @@ export const revalidate = 3600;
 
 async function getData() {
   try {
-    const [trending, topRated, recent] = await Promise.all([
+    const [trending, topRated, recent, popular] = await Promise.all([
       fetchTrending(6),
       fetchTopRated(12),
       fetchRecentlyUpdated(12),
+      fetchRanked("TRENDING_DESC", 18),
     ]);
     return {
       trending: trending.map(mapAniList),
       topRated: topRated.map(mapAniList),
       recent: recent.map(mapAniList),
+      popular: popular.map(mapAniList),
     };
   } catch {
     // Fall back to mock data if API is unreachable
@@ -33,12 +37,13 @@ async function getData() {
       trending: mockManga.filter((m) => m.isHot).slice(0, 6),
       topRated: sorted.slice(0, 12),
       recent: mockManga.slice(0, 12),
+      popular: sorted.slice(0, 18),
     };
   }
 }
 
 export default async function HomePage() {
-  const { trending, topRated, recent } = await getData();
+  const { trending, topRated, recent, popular } = await getData();
   const aiPicks = topRated.filter((m) => m.isAiPick).slice(0, 8);
 
   return (
@@ -46,6 +51,11 @@ export default async function HomePage() {
       <HeroCarousel manga={trending} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {/* Popular — tabbed rankings */}
+        <PopularTabs initial={popular} />
+
+        <div className="my-2 h-px bg-gradient-to-r from-transparent via-[#bb86fc]/20 to-transparent" />
+
         {/* Recently Updated */}
         <MangaGrid
           title="Recently"
