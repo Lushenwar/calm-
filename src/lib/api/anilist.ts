@@ -18,6 +18,12 @@ export interface AniListManga {
     | "NOT_YET_RELEASED";
   chapters: number | null;
   startDate: { year: number | null };
+  externalLinks: Array<{
+    url: string;
+    site: string;
+    type: string | null;
+    language: string | null;
+  }> | null;
   staff: {
     edges: Array<{
       role: string;
@@ -40,6 +46,7 @@ const MANGA_FRAGMENT = `
   status
   chapters
   startDate { year }
+  externalLinks { url site type language }
   staff(perPage: 6) {
     edges {
       role

@@ -25,11 +25,39 @@ function getStaffByRole(
   return edges[0]?.node.name.full ?? "Unknown";
 }
 
+// Preferred English official readers, best free/accessible first. Used to pick
+// a "read on the official site" link for titles MangaDex can't host in English.
+const EN_READERS = [
+  "WEBTOON",
+  "Tapas",
+  "Tappytoon",
+  "Manta",
+  "WebComics",
+  "INKR",
+  "Pocket Comics",
+  "Webnovel",
+  "Lezhin",
+];
+
+function officialReader(
+  links: AniListManga["externalLinks"]
+): { url: string; site: string } | undefined {
+  const readers = (links ?? []).filter(
+    (l) => l.type === "STREAMING" && l.language === "English"
+  );
+  const pick =
+    EN_READERS.map((s) => readers.find((l) => l.site === s)).find(Boolean) ??
+    readers[0];
+  return pick ? { url: pick.url, site: pick.site } : undefined;
+}
+
 export function mapAniList(m: AniListManga): Manga {
   const score =
     m.averageScore != null
       ? parseFloat((m.averageScore / 10).toFixed(1))
       : 0;
+
+  const official = officialReader(m.externalLinks);
 
   const title = m.title.english ?? m.title.romaji ?? m.title.native;
   const altTitles = [
@@ -72,5 +100,7 @@ export function mapAniList(m: AniListManga): Manga {
     year: m.startDate.year ?? 0,
     isHot: (m.popularity ?? 0) > 60000,
     isAiPick: score >= 8.0 && (m.popularity ?? 0) > 40000,
+    officialUrl: official?.url,
+    officialSite: official?.site,
   };
 }
