@@ -22,7 +22,48 @@ export interface MangaDexManga {
   id: string;
   attributes: {
     title: Record<string, string>;
+    altTitles?: Array<Record<string, string>>;
   };
+}
+
+// Normalize a title for comparison: lowercase, drop punctuation, collapse
+// spaces. Keeps unicode letters/numbers so Korean native titles still compare.
+function normTitle(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// 0..1 similarity between two titles. Exact = 1, substring = 0.9, else token
+// Jaccard. Good enough to tell "Omniscient Reader" ≈ "Omniscient Reader's
+// Viewpoint" (0.9) apart from an unrelated series.
+function titleSim(a: string, b: string): number {
+  const na = normTitle(a);
+  const nb = normTitle(b);
+  if (!na || !nb) return 0;
+  if (na === nb) return 1;
+  if (na.includes(nb) || nb.includes(na)) return 0.9;
+  // Ignore spacing differences, e.g. "Wind Breaker" vs "Windbreaker".
+  const ca = na.replace(/ /g, "");
+  const cb = nb.replace(/ /g, "");
+  if (ca === cb || ca.includes(cb) || cb.includes(ca)) return 0.9;
+  const sa = new Set(na.split(" "));
+  const sb = new Set(nb.split(" "));
+  const inter = [...sa].filter((x) => sb.has(x)).length;
+  const uni = new Set([...sa, ...sb]).size;
+  return uni ? inter / uni : 0;
+}
+
+// Every title MangaDex knows for a candidate (primary + alt, all languages).
+function candidateTitles(m: MangaDexManga): string[] {
+  const out = Object.values(m.attributes.title ?? {});
+  for (const alt of m.attributes.altTitles ?? []) {
+    out.push(...Object.values(alt));
+  }
+  return out;
 }
 
 export interface MangaDexStatistics {
@@ -47,20 +88,45 @@ async function mdFetch<T>(path: string, params?: Record<string, string>): Promis
   return res.json();
 }
 
-export async function searchMangaByTitle(title: string): Promise<string | null> {
-  try {
-    const data = await mdFetch<{ data: MangaDexManga[] }>(
-      "/manga",
-      {
-        title,
-        limit: "5",
-        "includes[]": "author,artist",
-      }
-    );
-    return data.data[0]?.id ?? null;
-  } catch {
-    return null;
+/**
+ * Find the MangaDex id for a series given its known titles (English, romaji,
+ * native — pass as many as you have). Searches with each title and returns the
+ * candidate whose own titles best match ours, so a title-name mismatch (e.g.
+ * "Omniscient Reader" vs MangaDex's "Omniscient Reader's Viewpoint") no longer
+ * silently yields the wrong series or nothing. Returns null if nothing clears
+ * the confidence threshold — better no chapters than the wrong series'.
+ */
+export async function searchMangaByTitle(
+  titles: string | string[]
+): Promise<string | null> {
+  const wanted = (Array.isArray(titles) ? titles : [titles]).filter(Boolean);
+  if (!wanted.length) return null;
+
+  let best: { id: string; score: number } | null = null;
+  for (const q of wanted) {
+    let data: { data: MangaDexManga[] };
+    try {
+      data = await mdFetch<{ data: MangaDexManga[] }>("/manga", {
+        title: q,
+        limit: "10",
+      });
+    } catch {
+      continue;
+    }
+    for (const cand of data.data) {
+      const score = Math.max(
+        0,
+        ...candidateTitles(cand).flatMap((ct) =>
+          wanted.map((w) => titleSim(w, ct))
+        )
+      );
+      if (!best || score > best.score) best = { id: cand.id, score };
+    }
+    // A confident hit on this query — no need to try the remaining titles.
+    if (best && best.score >= 0.9) break;
   }
+
+  return best && best.score >= 0.5 ? best.id : null;
 }
 
 export async function fetchChapters(mangaId: string): Promise<MangaDexChapter[]> {
