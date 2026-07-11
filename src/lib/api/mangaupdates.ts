@@ -54,7 +54,17 @@ export async function searchByTitle(
     headers: { "Content-Type": "application/json" },
     body,
   });
-  return data?.results?.[0]?.record ?? null;
+  const rec = data?.results?.[0]?.record ?? null;
+  if (!rec) return null;
+
+  // The search endpoint omits latest_chapter — it only lives on the full
+  // series record. Without it, latestHint stays 0 and titles MangaDex hosts no
+  // English chapters for (licensed webtoons) render an empty chapter list.
+  if (rec.latest_chapter == null) {
+    const full = await getByID(rec.series_id);
+    if (full?.latest_chapter != null) rec.latest_chapter = full.latest_chapter;
+  }
+  return rec;
 }
 
 export async function getByID(id: number): Promise<MUSeriesRecord | null> {

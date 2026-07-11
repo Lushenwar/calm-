@@ -47,7 +47,8 @@ export default async function MangaDetailPage({ params }: PageProps) {
   const { chapters } = await loadChapterDirectory(
     manga.id,
     manga.title,
-    latestHint
+    latestHint,
+    manga.altTitles ?? []
   );
 
   const likes = await getChapterLikes(manga.id);

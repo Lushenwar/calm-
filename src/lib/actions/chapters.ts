@@ -44,10 +44,11 @@ function googleSearch(title: string, chapter: number, group: string): string {
 export async function loadChapterDirectory(
   seriesId: string,
   title: string,
-  latestHint: number
+  latestHint: number,
+  altTitles: string[] = []
 ): Promise<{ chapters: DisplayChapter[]; latest: number; error?: string }> {
   try {
-    const mangadexId = await searchMangaByTitle(title);
+    const mangadexId = await searchMangaByTitle([title, ...altTitles]);
     const real: MangaDexChapter[] = mangadexId
       ? await fetchChapters(mangadexId)
       : [];
