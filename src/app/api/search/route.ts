@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     if (!query || typeof query !== "string" || query.trim().length < 2) {
       return Response.json({ error: "Query too short" }, { status: 400 });
     }
-    const results = await searchManhwa(query.trim(), 4);
+    const results = await searchManhwa(query.trim(), 6);
     return Response.json(results.map(mapAniList));
   } catch (err) {
     console.error("Search error:", err);
