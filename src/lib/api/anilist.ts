@@ -108,6 +108,26 @@ export async function fetchRecentlyUpdated(perPage = 12): Promise<AniListManga[]
   return data.Page.media;
 }
 
+// Generic ranked feed for the "Popular" tabs. sort is an AniList MediaSort enum
+// name (e.g. TRENDING_DESC, POPULARITY_DESC, SCORE_DESC, FAVOURITES_DESC).
+export async function fetchRanked(
+  sort: string,
+  perPage = 18
+): Promise<AniListManga[]> {
+  const query = `query ($perPage: Int, $sort: [MediaSort]) {
+    Page(perPage: $perPage) {
+      media(type: MANGA, countryOfOrigin: "KR", sort: $sort, isAdult: false) {
+        ${MANGA_FRAGMENT}
+      }
+    }
+  }`;
+  const data = await gql<{ Page: { media: AniListManga[] } }>(query, {
+    perPage,
+    sort: [sort],
+  });
+  return data.Page.media;
+}
+
 export async function fetchByID(id: number): Promise<AniListManga | null> {
   const query = `query ($id: Int) {
     Media(id: $id, type: MANGA) {

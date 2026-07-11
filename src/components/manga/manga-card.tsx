@@ -81,10 +81,14 @@ export function MangaCard({ manga, priority = false }: MangaCardProps) {
               {manga.title}
             </h3>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[#9490a8] text-[10px] font-ui">
-                Ch. {manga.chapters}
-              </span>
-              <span className="w-0.5 h-0.5 rounded-full bg-[#5a5670]" />
+              {manga.chapters > 0 && (
+                <>
+                  <span className="text-[#9490a8] text-[10px] font-ui">
+                    Ch. {manga.chapters}
+                  </span>
+                  <span className="w-0.5 h-0.5 rounded-full bg-[#5a5670]" />
+                </>
+              )}
               <span className="text-[#9490a8] text-[10px] font-ui">
                 {manga.year}
               </span>
