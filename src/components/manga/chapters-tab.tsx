@@ -23,6 +23,8 @@ interface ChaptersTabProps {
   chapters: Chapter[];
   seriesId: string;
   initialLikes: ChapterLikes;
+  officialUrl?: string;
+  officialSite?: string;
   isLoading?: boolean;
 }
 
@@ -34,6 +36,8 @@ export function ChaptersTab({
   chapters,
   seriesId,
   initialLikes,
+  officialUrl,
+  officialSite,
   isLoading,
 }: ChaptersTabProps) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -164,7 +168,7 @@ export function ChaptersTab({
           const count = counts[String(n)] ?? 0;
           const readHref = ch.hosted
             ? `/manga/${seriesId}/read/${ch.id}`
-            : ch.search_url;
+            : officialUrl ?? ch.search_url;
 
           return (
             <div
@@ -177,7 +181,7 @@ export function ChaptersTab({
                   href={readHref}
                   className="flex items-center gap-3 flex-1 min-w-0"
                 >
-                  <ChapterInfo ch={ch} />
+                  <ChapterInfo ch={ch} officialSite={officialSite} />
                 </Link>
               ) : (
                 <a
@@ -186,7 +190,7 @@ export function ChaptersTab({
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 flex-1 min-w-0"
                 >
-                  <ChapterInfo ch={ch} />
+                  <ChapterInfo ch={ch} officialSite={officialSite} />
                 </a>
               )}
 
@@ -201,6 +205,19 @@ export function ChaptersTab({
                     })}
                   </p>
                 </div>
+              )}
+
+              {/* Secondary: web search, kept alongside the official link */}
+              {!ch.hosted && officialUrl && (
+                <a
+                  href={ch.search_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Search the web for this chapter"
+                  className="flex items-center justify-center w-8 h-8 rounded-lg text-[#5a5670] hover:text-[#bb86fc] hover:bg-white/5 transition-all flex-shrink-0"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </a>
               )}
 
               {/* Like */}
@@ -248,7 +265,13 @@ export function ChaptersTab({
   );
 }
 
-function ChapterInfo({ ch }: { ch: Chapter }) {
+function ChapterInfo({
+  ch,
+  officialSite,
+}: {
+  ch: Chapter;
+  officialSite?: string;
+}) {
   return (
     <>
       <div className="flex-shrink-0 w-14">
@@ -268,6 +291,11 @@ function ChapterInfo({ ch }: { ch: Chapter }) {
               <BookOpen className="w-3 h-3 text-[#7c5cc4]" />
               Read here
               {ch.scanlation_group && <span> · {ch.scanlation_group}</span>}
+            </span>
+          ) : officialSite ? (
+            <span className="flex items-center gap-1">
+              <ExternalLink className="w-3 h-3 text-[#7c5cc4]" />
+              Read on {officialSite}
             </span>
           ) : (
             <span className="flex items-center gap-1">

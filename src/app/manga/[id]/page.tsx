@@ -154,6 +154,18 @@ export default async function MangaDetailPage({ params }: PageProps) {
             {/* Actions */}
             <div className="flex gap-3 flex-wrap">
               <AddToLibraryButton manga={manga} />
+              {manga.officialUrl && (
+                <a
+                  href={manga.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <button className="flex items-center gap-1.5 px-5 py-2.5 bg-[#bb86fc]/15 border border-[#bb86fc]/30 text-[#bb86fc] font-heading font-semibold text-sm rounded-lg hover:bg-[#bb86fc]/25 transition-all">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Read on {manga.officialSite}
+                  </button>
+                </a>
+              )}
               <a
                 href={`https://anilist.co/manga/${raw.id}`}
                 target="_blank"
