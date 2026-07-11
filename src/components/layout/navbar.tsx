@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Search, BookOpen, Sparkles, TrendingUp, Menu, X, LogIn, LogOut } from "lucide-react";
+import { BookOpen, Sparkles, TrendingUp, Menu, X, LogIn, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { signOut } from "@/lib/actions/auth";
+import { SearchBox } from "@/components/layout/search-box";
 import type { User } from "@supabase/supabase-js";
 
 const navLinks = [
@@ -17,9 +18,7 @@ const navLinks = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -73,44 +72,7 @@ export function Navbar() {
 
         {/* Search */}
         <div className="hidden md:flex items-center">
-          <AnimatePresence mode="wait">
-            {searchOpen ? (
-              <motion.div
-                key="searchbar"
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 260, opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <input
-                  autoFocus
-                  type="text"
-                  placeholder="Search manhwa..."
-                  onBlur={() => setSearchOpen(false)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      router.push(
-                        `/ask?q=${encodeURIComponent((e.target as HTMLInputElement).value)}`
-                      );
-                      setSearchOpen(false);
-                    }
-                  }}
-                  className="w-full bg-[#1a1a25] border border-white/10 rounded-lg px-3 py-1.5 text-sm font-ui text-[#f2eef8] placeholder-[#5a5670] outline-none focus:border-[#bb86fc]/40 transition-colors"
-                />
-              </motion.div>
-            ) : (
-              <motion.button
-                key="searchbtn"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                onClick={() => setSearchOpen(true)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-[#9490a8] hover:text-[#bb86fc] hover:bg-white/5 transition-all"
-              >
-                <Search className="w-4 h-4" />
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <SearchBox />
         </div>
 
         {/* Auth */}
@@ -187,6 +149,9 @@ export function Navbar() {
             className="md:hidden overflow-hidden border-t border-white/5"
           >
             <nav className="px-4 py-3 flex flex-col gap-1">
+              <div className="mb-2">
+                <SearchBox variant="mobile" />
+              </div>
               {navLinks.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href;
                 return (
