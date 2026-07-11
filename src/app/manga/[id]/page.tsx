@@ -9,7 +9,8 @@ import { StatusBadge } from "@/components/manga/status-badge";
 import { MangaCard } from "@/components/manga/manga-card";
 import { AddToLibraryButton } from "@/components/manga/add-to-library-button";
 import { TabsSection } from "@/components/manga/tabs-section";
-import { loadChapterDirectory, getChapterLikes } from "@/lib/actions/chapters";
+import { fetchHostedChapters, buildChapterDirectory } from "@/lib/chapters";
+import { getChapterLikes } from "@/lib/actions/chapters";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -32,26 +33,22 @@ export default async function MangaDetailPage({ params }: PageProps) {
 
   const manga = mapAniList(raw);
 
-  // Fetch MangaUpdates rating in parallel (best-effort, non-blocking)
-  const muRecord = await searchByTitle(manga.title);
+  // MangaUpdates metadata, the hosted MangaDex chapters, and the user's likes
+  // are independent — fetch them concurrently instead of waterfalling.
+  const [muRecord, hosted, likes] = await Promise.all([
+    searchByTitle(manga.title),
+    fetchHostedChapters(manga.title, manga.altTitles ?? []),
+    getChapterLikes(manga.id),
+  ]);
+
   if (muRecord?.bayesian_rating) {
-    manga.ratings.mangaupdates = parseFloat(
-      (muRecord.bayesian_rating).toFixed(1)
-    );
+    manga.ratings.mangaupdates = parseFloat(muRecord.bayesian_rating.toFixed(1));
   }
 
-  // Build the full English chapter directory (1..latest). MangaUpdates'
-  // latest_chapter is the most reliable count for ongoing manhwa, so prefer it
-  // over AniList's (often-null) chapter total.
+  // Build the full 1..latest directory. MangaUpdates' latest_chapter is the most
+  // reliable count for ongoing manhwa, so prefer it over AniList's (often-null).
   const latestHint = Math.max(manga.chapters, muRecord?.latest_chapter ?? 0);
-  const { chapters } = await loadChapterDirectory(
-    manga.id,
-    manga.title,
-    latestHint,
-    manga.altTitles ?? []
-  );
-
-  const likes = await getChapterLikes(manga.id);
+  const { chapters } = buildChapterDirectory(manga.title, hosted, latestHint);
 
   const related = topRaw
     .map(mapAniList)
