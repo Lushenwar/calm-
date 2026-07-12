@@ -176,6 +176,8 @@ export function TabsSection({
           chapters={chapters}
           seriesId={manga.id}
           initialLikes={likes}
+          officialUrl={manga.officialUrl}
+          officialSite={manga.officialSite}
         />
       )}
     </div>

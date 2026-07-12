@@ -31,6 +31,8 @@ export interface Manga {
   year: number;
   isAiPick?: boolean;
   isHot?: boolean;
+  officialUrl?: string; // official English reader (Webtoon/Tapas/…) when known
+  officialSite?: string; // e.g. "WEBTOON", "Tapas"
 }
 
 export interface LibraryEntry {
