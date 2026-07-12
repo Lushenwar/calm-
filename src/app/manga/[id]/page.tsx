@@ -45,10 +45,25 @@ export default async function MangaDetailPage({ params }: PageProps) {
     manga.ratings.mangaupdates = parseFloat(muRecord.bayesian_rating.toFixed(1));
   }
 
+  // MangaDex found nothing under AniList's titles? Retry with MangaUpdates'
+  // associated titles (often the exact romanization MangaDex indexed under)
+  // before every chapter degrades to a web-search row. Extra fetch only on miss.
+  let hostedChapters = hosted;
+  if (hostedChapters.length === 0 && muRecord?.associated?.length) {
+    hostedChapters = await fetchHostedChapters(
+      manga.title,
+      muRecord.associated.map((a) => a.title)
+    );
+  }
+
   // Build the full 1..latest directory. MangaUpdates' latest_chapter is the most
   // reliable count for ongoing manhwa, so prefer it over AniList's (often-null).
   const latestHint = Math.max(manga.chapters, muRecord?.latest_chapter ?? 0);
-  const { chapters } = buildChapterDirectory(manga.title, hosted, latestHint);
+  const { chapters, latest } = buildChapterDirectory(
+    manga.title,
+    hostedChapters,
+    latestHint
+  );
 
   const related = topRaw
     .map(mapAniList)
@@ -65,10 +80,10 @@ export default async function MangaDetailPage({ params }: PageProps) {
   const ratingValues = Object.values(manga.ratings).filter(
     (v): v is number => v != null && v > 0
   );
-  const blendedScore =
-    ratingValues.length > 0
-      ? ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length
-      : manga.rating;
+  const hasScore = ratingValues.length > 0;
+  const blendedScore = hasScore
+    ? ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length
+    : 0;
 
   return (
     <div>
@@ -134,10 +149,10 @@ export default async function MangaDetailPage({ params }: PageProps) {
                     {manga.year}
                   </span>
                 )}
-                {manga.chapters > 0 && (
+                {latest > 0 && (
                   <span className="flex items-center gap-1">
                     <BookOpen className="w-3.5 h-3.5" />
-                    {manga.chapters} chapters
+                    {latest} chapters
                   </span>
                 )}
               </div>
@@ -203,21 +218,23 @@ export default async function MangaDetailPage({ params }: PageProps) {
               </p>
               <div className="flex items-end gap-3 mb-4">
                 <span className="font-display text-6xl text-[#bb86fc] leading-none">
-                  {blendedScore.toFixed(1)}
+                  {hasScore ? blendedScore.toFixed(1) : "—"}
                 </span>
-                <div className="mb-1">
-                  <div className="flex">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-4 h-4 ${blendedScore / 2 >= s ? "text-yellow-400 fill-yellow-400" : "text-[#252535]"}`}
-                      />
-                    ))}
+                {hasScore && (
+                  <div className="mb-1">
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${blendedScore / 2 >= s ? "text-yellow-400 fill-yellow-400" : "text-[#252535]"}`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[10px] font-ui text-[#5a5670] mt-0.5">
+                      out of 10
+                    </p>
                   </div>
-                  <p className="text-[10px] font-ui text-[#5a5670] mt-0.5">
-                    out of 10
-                  </p>
-                </div>
+                )}
               </div>
 
               <div className="space-y-2.5">
@@ -253,8 +270,8 @@ export default async function MangaDetailPage({ params }: PageProps) {
               </p>
               {[
                 { label: "Status", value: manga.status },
-                ...(manga.chapters > 0
-                  ? [{ label: "Chapters", value: manga.chapters.toString() }]
+                ...(latest > 0
+                  ? [{ label: "Chapters", value: latest.toString() }]
                   : []),
                 ...(manga.year > 0
                   ? [{ label: "Year", value: manga.year.toString() }]
