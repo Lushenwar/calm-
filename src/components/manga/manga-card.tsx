@@ -46,13 +46,16 @@ export function MangaCard({ manga, priority = false }: MangaCardProps) {
           </div>
 
           <div className="absolute top-2 left-2 flex flex-col gap-1">
-            {/* Rating */}
-            <div className="flex items-center gap-0.5 bg-black/60 backdrop-blur-sm rounded px-1.5 py-0.5">
-              <Star className="w-2.5 h-2.5 text-yellow-400 fill-yellow-400" />
-              <span className="text-xs font-heading font-bold text-white leading-none">
-                {manga.rating.toFixed(1)}
-              </span>
-            </div>
+            {/* Rating — omit entirely when AniList has no score, rather than
+                showing a "0.0" that reads as a terrible rating. */}
+            {manga.rating > 0 && (
+              <div className="flex items-center gap-0.5 bg-black/60 backdrop-blur-sm rounded px-1.5 py-0.5">
+                <Star className="w-2.5 h-2.5 text-yellow-400 fill-yellow-400" />
+                <span className="text-xs font-heading font-bold text-white leading-none">
+                  {manga.rating.toFixed(1)}
+                </span>
+              </div>
+            )}
 
             {/* Hot badge */}
             {manga.isHot && (

@@ -80,10 +80,10 @@ export default async function MangaDetailPage({ params }: PageProps) {
   const ratingValues = Object.values(manga.ratings).filter(
     (v): v is number => v != null && v > 0
   );
-  const blendedScore =
-    ratingValues.length > 0
-      ? ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length
-      : manga.rating;
+  const hasScore = ratingValues.length > 0;
+  const blendedScore = hasScore
+    ? ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length
+    : 0;
 
   return (
     <div>
@@ -218,21 +218,23 @@ export default async function MangaDetailPage({ params }: PageProps) {
               </p>
               <div className="flex items-end gap-3 mb-4">
                 <span className="font-display text-6xl text-[#bb86fc] leading-none">
-                  {blendedScore.toFixed(1)}
+                  {hasScore ? blendedScore.toFixed(1) : "—"}
                 </span>
-                <div className="mb-1">
-                  <div className="flex">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-4 h-4 ${blendedScore / 2 >= s ? "text-yellow-400 fill-yellow-400" : "text-[#252535]"}`}
-                      />
-                    ))}
+                {hasScore && (
+                  <div className="mb-1">
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${blendedScore / 2 >= s ? "text-yellow-400 fill-yellow-400" : "text-[#252535]"}`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[10px] font-ui text-[#5a5670] mt-0.5">
+                      out of 10
+                    </p>
                   </div>
-                  <p className="text-[10px] font-ui text-[#5a5670] mt-0.5">
-                    out of 10
-                  </p>
-                </div>
+                )}
               </div>
 
               <div className="space-y-2.5">
